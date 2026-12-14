@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Silver Palace — 4K Loading Scene</title>
+  <link rel="icon" type="image/png" href="assets/preview_thumb.png">
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <canvas id="sp-canvas" aria-label="Silver Palace 4K Live Wallpaper"></canvas>
+
+  <div id="sp-error-banner" class="sp-error" hidden></div>
+
+  <aside id="sp-controls-panel" class="sp-panel" aria-label="Wallpaper Controls" hidden>
+    <div class="sp-panel-header">
+      <h2 class="sp-panel-title">Silver Palace 4K Controls (Phím H)</h2>
+      <button id="sp-close-btn" class="sp-btn" type="button" aria-label="Đóng bảng điều khiển">Đóng</button>
+    </div>
+
+    <div id="sp-status-readout" class="sp-status">Loading...</div>
+
+    <div class="sp-group">
+      <h3 class="sp-group-title">Tốc độ &amp; Chuyển động</h3>
+      <div class="sp-row">
+        <label for="ctrl-globalSpeed">Tốc độ tổng thể</label>
+        <output id="val-globalSpeed" for="ctrl-globalSpeed">1.00</output>
+        <input id="ctrl-globalSpeed" data-prop="globalSpeed" type="range" min="0" max="3" step="0.05" value="1">
+      </div>
+      <div class="sp-row">
+        <label for="ctrl-orbitSpeed">Tốc độ vòng thiên văn</label>
+        <output id="val-orbitSpeed" for="ctrl-orbitSpeed">1.00</output>
+        <input id="ctrl-orbitSpeed" data-prop="orbitSpeed" type="range" min="0" max="3" step="0.05" value="1">
+      </div>
+      <div class="sp-row">
+        <label for="ctrl-nebulaFlowSpeed">Tốc độ dải lụa tinh vân</label>
+        <output id="val-nebulaFlowSpeed" for="ctrl-nebulaFlowSpeed">1.00</output>
+        <input id="ctrl-nebulaFlowSpeed" data-prop="nebulaFlowSpeed" type="range" min="0" max="3" step="0.05" value="1">
+      </div>
+      <div class="sp-row">
+        <label for="ctrl-pulseSpeed">Nhịp sóng sáng &amp; tia</label>
+        <output id="val-pulseSpeed" for="ctrl-pulseSpeed">1.00</output>
+        <input id="ctrl-pulseSpeed" data-prop="pulseSpeed" type="range" min="0" max="3" step="0.05" value="1">
+      </div>
+    </div>
+
+    <div class="sp-group">
+      <h3 class="sp-group-title">Màu sắc &amp; Tương phản</h3>
+      <div class="sp-row">
+        <label for="ctrl-colorPreset">Bảng màu Preset</label>
+        <select id="ctrl-colorPreset" data-prop="colorPreset">
+          <option value="Original Silver Palace">Original Silver Palace</option>
+          <option value="High-Contrast Royal Gold">High-Contrast Royal Gold</option>
+          <option value="Midnight Sapphire">Midnight Sapphire</option>
+          <option value="Astral Silver">Astral Silver</option>
+          <option value="Custom">Custom</option>
+        </select>
+      </div>
+      <div class="sp-row">
+        <label for="ctrl-contrast">Độ tương phản</label>
+        <output id="val-contrast" for="ctrl-contrast">1.08</output>
+        <input id="ctrl-contrast" data-prop="contrast" type="range" min="0.6" max="1.6" step="0.01" value="1.08">
+      </div>
+      <div class="sp-row">
+        <label for="ctrl-brightness">Độ sáng</label>
+        <output id="val-brightness" for="ctrl-brightness">1.00</output>
+        <input id="ctrl-brightness" data-prop="brightness" type="range" min="0.5" max="1.5" step="0.01" value="1.0">
+      </div>
+      <div class="sp-row">
+        <label for="ctrl-saturation">Độ bão hòa màu</label>
+        <output id="val-saturation" for="ctrl-saturation">1.05</output>
+        <input id="ctrl-saturation" data-prop="saturation" type="range" min="0" max="1.8" step="0.01" value="1.05">
+      </div>
+      <div class="sp-row">
+        <label for="ctrl-hueShift">Xoay sắc độ (Hue Shift)</label>
+        <output id="val-hueShift" for="ctrl-hueShift">0</output>
+        <input id="ctrl-hueShift" data-prop="hueShift" type="range" min="-180" max="180" step="1" value="0">
+      </div>
+      <div class="sp-row">
+        <label for="ctrl-accentTint">Màu nhấn thiên văn</label>
+        <input id="ctrl-accentTint" data-prop="accentTint" type="color" value="#E8DFCC">
+      </div>
+      <div class="sp-row">
+        <label for="ctrl-skyTint">Màu chủ đạo nền trời</label>
+        <input id="ctrl-skyTint" data-prop="skyTint" type="color" value="#0F176D">
+      </div>
+      <div class="sp-row">
+        <label for="ctrl-bloomIntensity">Cường độ phát sáng (Bloom)</label>
+        <output id="val-bloomIntensity" for="ctrl-bloomIntensity">1.00</output>
+        <input id="ctrl-bloomIntensity" data-prop="bloomIntensity" type="range" min="0" max="2" step="0.02" value="1.0">
+      </div>
+      <div class="sp-row">
+        <label for="ctrl-iconReadabilityDim">Làm dịu nền đọc icon</label>
+        <output id="val-iconReadabilityDim" for="ctrl-iconReadabilityDim">0.00</output>
+        <input id="ctrl-iconReadabilityDim" data-prop="iconReadabilityDim" type="range" min="0" max="0.5" step="0.01" value="0.0">
+      </div>
+    </div>
+
+    <div class="sp-group">
+      <h3 class="sp-group-title">Độ nét 4K &amp; Hiệu năng</h3>
+      <div class="sp-row">
+        <label for="ctrl-resolutionPreset">Độ phân giải</label>
+        <select id="ctrl-resolutionPreset" data-prop="resolutionPreset">
+          <option value="Auto">Auto</option>
+          <option value="1080p">1080p</option>
+          <option value="1440p">1440p</option>
+          <option value="4K (3840x2160)">4K (3840x2160)</option>
+        </select>
+      </div>
+      <div class="sp-row">
+        <label for="ctrl-sharpness">Độ sắc nét hậu kỳ</label>
+        <output id="val-sharpness" for="ctrl-sharpness">0.40</output>
+        <input id="ctrl-sharpness" data-prop="sharpness" type="range" min="0" max="1.5" step="0.02" value="0.4">
+      </div>
+      <div class="sp-row">
+        <label for="ctrl-fpsLimit">Giới hạn FPS</label>
+        <select id="ctrl-fpsLimit" data-prop="fpsLimit">
+          <option value="30">30</option>
+          <option value="60" selected>60</option>
+          <option value="120">120</option>
+          <option value="Unlimited">Unlimited</option>
+        </select>
+      </div>
+      <div class="sp-row">
+        <label for="ctrl-particleDensity">Mật độ sao &amp; hạt bụi</label>
+        <output id="val-particleDensity" for="ctrl-particleDensity">1.00</output>
+        <input id="ctrl-particleDensity" data-prop="particleDensity" type="range" min="0.2" max="2" step="0.05" value="1.0">
+      </div>
+    </div>
+
+    <div class="sp-actions">
+      <button id="sp-reset-btn" class="sp-btn" type="button">Khôi phục mặc định</button>
+    </div>
+  </aside>
+
+  <script src="assets/static_plate_4k.js"></script>
+  <script src="assets/ribbon_flow_4k.js"></script>
+  <script src="assets/ribbon_pigment_4k.js"></script>
+  <script src="assets/impasto_brush_atlas.js"></script>
+  <script src="assets/arch_polar_tex.js"></script>
+  <script src="assets/glyph_atlas.js"></script>
+  <script src="assets/horizon_beam_4k.js"></script>
+  <script src="assets/lower_fan_4k.js"></script>
+  <script src="assets/inner_orbit_4k.js"></script>
+  <script src="src/data/sceneData.js"></script>
+  <script src="src/shaders/shaderBundle.js"></script>
+  <script src="src/config/presets.js"></script>
+  <script src="src/controllers/layerController.js"></script>
+  <script src="src/webgl/spriteSystem.js"></script>
+  <script src="src/webgl/particleSystem.js"></script>
+  <script src="src/webgl/renderer.js"></script>
+  <script src="src/bridge/livelyBridge.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>
