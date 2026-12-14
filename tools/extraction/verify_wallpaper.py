@@ -24,10 +24,12 @@ luminance ratios, CIE76/CIEDE2000 Delta-E, black hole center deviation, live
 from __future__ import annotations
 
 import argparse
+import base64
 import functools
 import http.server
 import io
 import json
+import re
 import math
 import shutil
 import socketserver
@@ -50,7 +52,7 @@ from skimage.color import deltaE_ciede2000, deltaE_cie76, rgb2lab
 from skimage.metrics import structural_similarity as ssim
 
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 VIDEO_PATH = PROJECT_ROOT / "Silver_Palace_07_25.mkv"
 ANALYSIS_DIR = PROJECT_ROOT / "analysis"
 ASSETS_DIR = PROJECT_ROOT / "assets"
@@ -502,6 +504,19 @@ def build_1080p_masks(spec: dict[str, Any], bottom_mask_1080: np.ndarray) -> tup
                 ribbons_mask = cand_mask
                 ribbons_mask_source = f"assets/{cand.name}"
                 break
+
+    if ribbons_mask is None:
+        rf_js = ASSETS_DIR / "ribbon_flow_4k.js"
+        if rf_js.exists():
+            m = re.search(r"data:image/[a-zA-Z0-9+]+;base64,([A-Za-z0-9+/=]+)", rf_js.read_text(encoding="utf-8"))
+            if m:
+                rf_rgb = np.array(Image.open(io.BytesIO(base64.b64decode(m.group(1)))).convert("RGB"))
+                interp = cv2.INTER_AREA if rf_rgb.shape[1] >= W_1080 else cv2.INTER_LINEAR
+                rf_1080 = cv2.resize(rf_rgb, (W_1080, H_1080), interpolation=interp)
+                cand_mask = rf_1080[:, :, 2] > 25
+                if int(np.sum(cand_mask)) >= 100:
+                    ribbons_mask = cand_mask
+                    ribbons_mask_source = "assets/ribbon_flow_4k.js"
 
     if ribbons_mask is None:
         horizon_excl = (np.abs(yy - y_beam) < 0.025 * H_1080) & (xx > 0.10 * W_1080) & (xx < 0.92 * W_1080)

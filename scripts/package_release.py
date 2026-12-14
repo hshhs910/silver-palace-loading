@@ -1,14 +1,17 @@
-"""Package the Silver Palace 4K live wallpaper into a Lively-ready root ZIP archive.
+"""Package the Silver Palace 4K live wallpaper into a Lively & Wallpaper Engine ready root ZIP archive.
 
-Creates dist/SilverPalace-Loading-4K.zip with strictly 5 root entries:
+Creates dist/SilverPalace-Loading-4K.zip with clean root entries:
   - index.html
   - LivelyInfo.json
   - LivelyProperties.json
+  - project.json
+  - LICENSE
+  - README.txt
   - assets/
   - src/
 
 Verifies archive integrity, exact root layout (no wrapper directory), exclusion
-of source videos/analysis/verify/docs/scripts/git artifacts, and Lively metadata.
+of source videos/analysis/verify/docs/scripts/tools/git artifacts, and metadata parity.
 """
 
 from __future__ import annotations
@@ -23,19 +26,43 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DIST_DIR = PROJECT_ROOT / "dist"
 ZIP_PATH = DIST_DIR / "SilverPalace-Loading-4K.zip"
 
-ROOT_FILES = ("index.html", "LivelyInfo.json", "LivelyProperties.json")
+ROOT_FILES = (
+    "index.html",
+    "LivelyInfo.json",
+    "LivelyProperties.json",
+    "project.json",
+    "LICENSE",
+)
 ROOT_DIRS = ("assets", "src")
-EXPECTED_TOP_LEVEL = {"index.html", "LivelyInfo.json", "LivelyProperties.json", "assets", "src"}
+EXPECTED_TOP_LEVEL = {
+    "index.html",
+    "LivelyInfo.json",
+    "LivelyProperties.json",
+    "project.json",
+    "LICENSE",
+    "README.txt",
+    "assets",
+    "src",
+}
 
-IGNORED_FILE_NAMES = {".DS_Store", "Thumbs.db", "ribbon_field.png", "ribbon_field.js"}
+QUICKSTART_README_TXT = (
+    "Silver Palace — 4K Loading Scene (v1.1.0)\n"
+    "1. Lively Wallpaper: Drag & drop this .zip directly onto Lively (do NOT extract), then right-click -> Customize.\n"
+    "2. Wallpaper Engine: Extract this .zip, then Create/Open Wallpaper -> select index.html (17 properties auto-mapped).\n"
+    "3. Browser: Open index.html in Chrome/Edge and press H to toggle the bilingual EN/VI controls drawer.\n"
+    "4. Repo & License: https://github.com/hshhs910/silver-palace-loading | Code: MIT / Assets: Non-commercial fan-art\n"
+)
+
+IGNORED_FILE_NAMES = {".DS_Store", "Thumbs.db", "ribbon_field.png", "ribbon_field.js", "PROFILE_CARD.md"}
 FORBIDDEN_SUBSTRINGS = (
     ".mkv",
     ".mp4",
     "analysis/",
     "verify/",
     "scripts/",
+    "tools/",
     "docs/",
-    "V3_HANDOFF.md",
+    "PROFILE_CARD.md",
     ".git/",
     "dist/",
     "__pycache__",
@@ -78,6 +105,7 @@ def package_zip() -> Path:
     with zipfile.ZipFile(ZIP_PATH, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
         for abs_path, arcname in files_to_pack:
             zf.write(abs_path, arcname=arcname)
+        zf.writestr("README.txt", QUICKSTART_README_TXT)
 
     return ZIP_PATH
 
@@ -95,7 +123,7 @@ def verify_zip(zip_path: Path) -> None:
                 f"Root entries mismatch! Expected {sorted(EXPECTED_TOP_LEVEL)}, got {sorted(top_level)}"
             )
 
-        for required in ROOT_FILES:
+        for required in (*ROOT_FILES, "README.txt"):
             if required not in names:
                 raise RuntimeError(f"Required root file absent from archive root: {required}")
 
@@ -103,17 +131,35 @@ def verify_zip(zip_path: Path) -> None:
             for bad_pat in FORBIDDEN_SUBSTRINGS:
                 if bad_pat in entry:
                     raise RuntimeError(f"Forbidden entry found in archive: {entry!r} (matched {bad_pat!r})")
+            if entry.startswith("assets/") and entry.endswith(".webp"):
+                raise RuntimeError(f"Duplicate texture found in archive assets/: {entry!r}")
 
         info = json.loads(zf.read("LivelyInfo.json").decode("utf-8"))
-        if info.get("Title") != "Silver Palace — 4K Loading Scene" or info.get("Author") != "hshhs910":
+        if (
+            info.get("Title") != "Silver Palace — 4K Loading Scene"
+            or info.get("Author") != "hshhs910"
+            or info.get("AppVersion") != "1.1.0"
+        ):
             raise RuntimeError(f"Unexpected LivelyInfo.json metadata inside ZIP: {info}")
+
+        lively_props = set(json.loads(zf.read("LivelyProperties.json").decode("utf-8")).keys())
+        we_proj = json.loads(zf.read("project.json").decode("utf-8"))
+        we_props = set((we_proj.get("general") or {}).get("properties", {}).keys())
+        if we_proj.get("file") != "index.html" or we_proj.get("type") != "web":
+            raise RuntimeError(f"Unexpected project.json entry/type: {we_proj}")
+        if lively_props != we_props or len(we_props) != 17:
+            raise RuntimeError(
+                f"Property parity mismatch between LivelyProperties.json ({len(lively_props)}) "
+                f"and project.json ({len(we_props)}): diff={lively_props ^ we_props}"
+            )
 
         size_bytes = zip_path.stat().st_size
         print(f"Archive path : {zip_path}", flush=True)
         print(f"Archive size : {size_bytes:,} bytes ({size_bytes / (1024 * 1024):.2f} MiB / {size_bytes / 1_000_000:.2f} MB)", flush=True)
         print(f"Total files  : {len(names)}", flush=True)
         print(f"Root entries : {sorted(top_level)}", flush=True)
-        print("LivelyInfo   :", json.dumps({k: info[k] for k in ("Title", "Author", "Contact", "FileName")}, ensure_ascii=False), flush=True)
+        print("LivelyInfo   :", json.dumps({k: info[k] for k in ("AppVersion", "Title", "Author", "License", "FileName")}, ensure_ascii=False), flush=True)
+        print(f"WE project   : {len(we_props)} properties matched 1:1 with LivelyProperties.json", flush=True)
         print("ZIP VERIFICATION PASSED", flush=True)
 
 

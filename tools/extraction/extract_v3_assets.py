@@ -37,7 +37,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage, signal
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 VIDEO_PATH = PROJECT_ROOT / "Silver_Palace_07_25.mkv"
 ANALYSIS_DIR = PROJECT_ROOT / "analysis"
 FRAMES_KEY_DIR = ANALYSIS_DIR / "frames_key"

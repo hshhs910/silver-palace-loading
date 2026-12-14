@@ -2,11 +2,10 @@
 *.mkv
 *.mp4
 
-# Analysis, verification & internal handoff artifacts
+# Analysis, verification & build artifacts
 analysis/
 verify/
 dist/
-V3_HANDOFF.md
 
 # Python / Node / OS clutter
 __pycache__/
