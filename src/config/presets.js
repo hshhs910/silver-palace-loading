@@ -36,14 +36,14 @@
       bloomMul: 1.22
     },
     "Midnight Sapphire": {
-      skyTint: "#071E59",
-      accentTint: "#A6D4FF",
-      tintStrength: 0.68,
-      preserveOriginal: 0.25,
-      contrastOffset: 0.04,
-      brightnessMul: 0.92,
-      saturationMul: 1.02,
-      bloomMul: 0.95
+      skyTint: "#041B5C",
+      accentTint: "#52C4FF",
+      tintStrength: 0.98,
+      preserveOriginal: 0.05,
+      contrastOffset: 0.12,
+      brightnessMul: 0.90,
+      saturationMul: 1.16,
+      bloomMul: 1.04
     },
     "Astral Silver": {
       skyTint: "#232A38",

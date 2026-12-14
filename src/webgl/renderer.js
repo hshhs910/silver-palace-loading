@@ -218,6 +218,7 @@
       this.running = false;
       this.lastTickMs = 0;
       this.lastRenderMs = 0;
+      this.frameAccumulatorMs = 0;
       this.fpsWindowStart = 0;
       this.fpsFrameCount = 0;
       this.currentFps = 0;
@@ -229,6 +230,9 @@
 
       this.controller.onChange((key) => {
         this.needsRender = true;
+        if (key === "fpsLimit" || key === "*") {
+          this.frameAccumulatorMs = 0;
+        }
         if (key === "resolutionPreset" || key === "*") {
           this.resizeIfNeeded();
         }
@@ -711,6 +715,7 @@
       const now = performance.now();
       this.lastTickMs = now;
       this.lastRenderMs = now;
+      this.frameAccumulatorMs = 0;
       this.fpsWindowStart = now;
       this.fpsFrameCount = 0;
 
@@ -719,25 +724,33 @@
         this.rafId = requestAnimationFrame(loop);
         if (document.hidden) return;
 
-        const dtSec = (ts - this.lastTickMs) * 0.001;
+        const rawDtMs = Math.max(0, ts - this.lastTickMs);
+        const dtMs = Math.min(rawDtMs, 100);
         this.lastTickMs = ts;
 
         const isFrozen = !this.controller.deterministicMode && this.controller.state.globalSpeed <= 0;
         if (isFrozen && !this.needsRender) {
+          this.frameAccumulatorMs = 0;
           return;
         }
 
         const fpsStr = this.controller.state.fpsLimit;
-        if (fpsStr !== "Unlimited") {
+        let renderDtSec = dtMs * 0.001;
+        if (fpsStr !== "Unlimited" && !this.needsRender) {
           const targetFps = parseFloat(fpsStr) || 60;
-          const minInterval = (1000 / targetFps) * 0.85;
-          if (ts - this.lastRenderMs < minInterval) {
+          const targetFrameMs = 1000 / targetFps;
+          this.frameAccumulatorMs += dtMs;
+          if (this.frameAccumulatorMs < targetFrameMs) {
             return;
           }
+          this.frameAccumulatorMs %= targetFrameMs;
+          renderDtSec = Math.min(Math.max(0, ts - this.lastRenderMs), 100) * 0.001;
+        } else {
+          this.frameAccumulatorMs = 0;
         }
         this.lastRenderMs = ts;
 
-        this.controller.advance(dtSec);
+        this.controller.advance(renderDtSec);
         this.renderFrame();
 
         this.fpsFrameCount++;
@@ -765,6 +778,7 @@
         const now = performance.now();
         this.lastTickMs = now;
         this.lastRenderMs = now;
+        this.frameAccumulatorMs = 0;
       }
     }
 
