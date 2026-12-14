@@ -10,10 +10,9 @@
 
 Captures deterministic hardware WebGL2 frames directly from index.html via headless
 Google Chrome, producing:
-  - docs/media/preview.gif       (960x540 seamless loop, 20 fps, FFmpeg 2-pass, <= 9 MB)
-  - docs/media/hero_banner.png   (1920x1080 clean UI, < 1.5 MB)
+  - docs/media/preview.gif         (960x540 seamless loop, 15 fps, FFmpeg 2-pass, <= 4.8 MB)
   - docs/media/presets_gallery.png (2x2 labeled grid of 4 presets, < 1.5 MB)
-  - docs/media/controls_ui.png   (1920x1080 with H-key controls panel open, < 1.5 MB)
+  - docs/media/controls_ui.png     (1920x1080 EN UI with H-key panel open, < 1.5 MB)
 """
 
 from __future__ import annotations
@@ -42,7 +41,7 @@ CHROME_EXE = Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe")
 ANCHOR_T_SEC = 1.658
 CYCLE_PERIOD_SEC = 8.033333
 
-GIF_MAX_BYTES = 9_000_000          # <= 9 MB (decimal ceiling, under 9 MiB too)
+GIF_MAX_BYTES = 4_800_000          # <= 4.8 MB strict ceiling
 PNG_MAX_BYTES = 1_450_000          # Strictly < 1.5 MB (1,500,000 bytes)
 
 PRESET_LABELS = [
@@ -212,25 +211,35 @@ def encode_gif_two_pass_from_dir(
     out_gif: Path,
     max_colors: int,
     bayer_scale: int,
+    scale_wh: tuple[int, int] | None = None,
 ) -> int:
     pal_path = frames_dir / "palette.png"
+    scale_prefix = f"scale={scale_wh[0]}:{scale_wh[1]}:flags=lanczos," if scale_wh is not None else ""
     subprocess.run(
         [
             "ffmpeg", "-y", "-v", "error",
             "-framerate", str(fps),
             "-i", str(frames_dir / "f%04d.png"),
-            "-vf", f"palettegen=max_colors={max_colors}:stats_mode=diff",
+            "-vf", f"{scale_prefix}palettegen=max_colors={max_colors}:stats_mode=diff",
             str(pal_path),
         ],
         check=True,
     )
+    if scale_wh is not None:
+        lavfi = (
+            f"[0:v]scale={scale_wh[0]}:{scale_wh[1]}:flags=lanczos[x];"
+            f"[x][1:v]paletteuse=dither=bayer:bayer_scale={bayer_scale}:diff_mode=rectangle"
+        )
+    else:
+        lavfi = f"paletteuse=dither=bayer:bayer_scale={bayer_scale}:diff_mode=rectangle"
+
     subprocess.run(
         [
             "ffmpeg", "-y", "-v", "error",
             "-framerate", str(fps),
             "-i", str(frames_dir / "f%04d.png"),
             "-i", str(pal_path),
-            "-lavfi", f"paletteuse=dither=bayer:bayer_scale={bayer_scale}:diff_mode=rectangle",
+            "-lavfi", lavfi,
             "-loop", "0",
             str(out_gif),
         ],
@@ -240,8 +249,8 @@ def encode_gif_two_pass_from_dir(
 
 
 def generate_preview_gif(browser: Any, base_url: str, inspect_dir: Path | None) -> dict[str, Any]:
-    log("[1/4] Generating docs/media/preview.gif (960x540 seamless 2-pass FFmpeg loop)...")
-    ctx = browser.new_context(viewport={"width": 960, "height": 540}, device_scale_factor=1)
+    log("[1/3] Generating docs/media/preview.gif (960x540 seamless 2-pass FFmpeg loop, <= 4.8 MB)...")
+    ctx = browser.new_context(viewport={"width": 960, "height": 540}, device_scale_factor=1, locale="en-US")
     page = ctx.new_page()
     page.goto(base_url, wait_until="load")
     page.wait_for_function(READINESS_JS, timeout=30000)
@@ -254,26 +263,27 @@ def generate_preview_gif(browser: Any, base_url: str, inspect_dir: Path | None) 
     )
     wait_for_settled(page)
 
-    fps = 20
-    n_frames_8s = 160
+    fps = 15
+    n_frames_4s = 60
     blend_k = 10
-    raw_frames = capture_raw_loop_frames(page, n_frames_8s, CYCLE_PERIOD_SEC, blend_k)
+    raw_frames = capture_raw_loop_frames(page, n_frames_4s, CYCLE_PERIOD_SEC / 2.0, blend_k)
     ctx.close()
 
     out_gif = DOCS_MEDIA_DIR / "preview.gif"
     out_gif.parent.mkdir(parents=True, exist_ok=True)
-    target_limit = 8_600_000  # comfortably <= 9.0 MB (ideal 5-8 MB)
+    target_limit = 4_700_000  # stay safely <= 4.80 MB
 
-    # First try full 8.00s cycle with progressive stabilization; fallback to 4.00s smooth half-cycle.
-    specs: list[tuple[int, float, int, int, int]] = [
-        (160, 8.0, 5, 192, 3),
-        (160, 8.0, 8, 160, 3),
-        (160, 8.0, 11, 144, 3),
-        (80, 4.0, 0, 256, 3),
-        (80, 4.0, 4, 224, 3),
-        (80, 4.0, 7, 192, 3),
-        (80, 4.0, 10, 160, 3),
-        (80, 4.0, 13, 128, 3),
+    # Try 960x540 @ 15fps first, then fallback to 854x480 if needed
+    specs: list[tuple[tuple[int, int] | None, int, float, int, int, int]] = [
+        (None, 60, 4.0, 8, 160, 5),
+        (None, 60, 4.0, 10, 160, 5),
+        (None, 60, 4.0, 10, 144, 5),
+        (None, 60, 4.0, 12, 144, 5),
+        (None, 60, 4.0, 12, 128, 5),
+        (None, 60, 4.0, 14, 128, 5),
+        (None, 60, 4.0, 14, 112, 5),
+        ((854, 480), 60, 4.0, 6, 192, 4),
+        ((854, 480), 60, 4.0, 10, 160, 5),
     ]
 
     chosen: dict[str, Any] | None = None
@@ -281,7 +291,7 @@ def generate_preview_gif(browser: Any, base_url: str, inspect_dir: Path | None) 
 
     with tempfile.TemporaryDirectory() as tmpdir:
         tmp = Path(tmpdir)
-        for n_frames, dur_sec, deadband, max_colors, bayer_scale in specs:
+        for scale_wh, n_frames, dur_sec, deadband, max_colors, bayer_scale in specs:
             if last_written_key != (n_frames, deadband):
                 for old_png in tmp.glob("f*.png"):
                     old_png.unlink()
@@ -290,14 +300,17 @@ def generate_preview_gif(browser: Any, base_url: str, inspect_dir: Path | None) 
                     Image.fromarray(arr).save(tmp / f"f{idx:04d}.png", format="PNG", compress_level=1)
                 last_written_key = (n_frames, deadband)
 
-            sz = encode_gif_two_pass_from_dir(tmp, fps, out_gif, max_colors, bayer_scale)
+            sz = encode_gif_two_pass_from_dir(tmp, fps, out_gif, max_colors, bayer_scale, scale_wh=scale_wh)
+            w_out, h_out = scale_wh if scale_wh is not None else (960, 540)
             mb_dec = sz / 1_000_000.0
             log(
-                f"    2-pass GIF ({dur_sec:.2f}s, {fps}fps, deadband={deadband}, colors={max_colors}, bayer={bayer_scale}): "
+                f"    2-pass GIF ({w_out}x{h_out}, {dur_sec:.2f}s, {fps}fps, deadband={deadband}, colors={max_colors}, bayer={bayer_scale}): "
                 f"{mb_dec:.2f} MB"
             )
             if sz <= target_limit:
                 chosen = {
+                    "width": w_out,
+                    "height": h_out,
                     "duration_sec": dur_sec,
                     "fps": fps,
                     "frames": n_frames,
@@ -309,13 +322,16 @@ def generate_preview_gif(browser: Any, base_url: str, inspect_dir: Path | None) 
                 break
 
     if chosen is None and out_gif.exists() and out_gif.stat().st_size <= GIF_MAX_BYTES:
+        w_out, h_out = specs[-1][0] if specs[-1][0] is not None else (960, 540)
         chosen = {
-            "duration_sec": specs[-1][1],
+            "width": w_out,
+            "height": h_out,
+            "duration_sec": specs[-1][2],
             "fps": fps,
-            "frames": specs[-1][0],
-            "deadband": specs[-1][2],
-            "max_colors": specs[-1][3],
-            "bayer_scale": specs[-1][4],
+            "frames": specs[-1][1],
+            "deadband": specs[-1][3],
+            "max_colors": specs[-1][4],
+            "bayer_scale": specs[-1][5],
             "bytes": out_gif.stat().st_size,
         }
 
@@ -330,56 +346,72 @@ def generate_preview_gif(browser: Any, base_url: str, inspect_dir: Path | None) 
                 gif_img.seek(f_idx)
                 gif_img.convert("RGB").save(inspect_dir / f"gif_{label}.png", format="PNG")
 
-    chosen["width"] = 960
-    chosen["height"] = 540
     chosen["mb"] = round(chosen["bytes"] / (1024.0 * 1024.0), 2)
     chosen["mb_decimal"] = round(chosen["bytes"] / 1_000_000.0, 2)
     return chosen
 
 
-def generate_stills_and_gallery(browser: Any, base_url: str) -> dict[str, Any]:
+def generate_stills_and_gallery(browser: Any, base_url: str, hero_out: Path | None = None) -> dict[str, Any]:
     results: dict[str, Any] = {}
 
-    # 1. Hero Banner (1920x1080 clean UI) & Controls UI (1920x1080 with H panel)
-    log("[2/4] Generating docs/media/hero_banner.png (1920x1080 clean UI)...")
-    ctx1080 = browser.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
+    # 1. Controls UI (1920x1080 EN UI with H-key panel open at 4K render target)
+    log("[2/3] Generating docs/media/controls_ui.png (1920x1080 EN UI with H-key panel)...")
+    ctx1080 = browser.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1, locale="en-US")
     page1080 = ctx1080.new_page()
-    page1080.goto(base_url, wait_until="load")
+    page1080.goto(f"{base_url}?lang=en", wait_until="load")
     page1080.wait_for_function(READINESS_JS, timeout=30000)
+
+    if hero_out is not None:
+        page1080.evaluate(
+            f"() => {{"
+            f"  window.livelyPropertyListener('resolutionPreset', '1080p');"
+            f"  window.livelyPropertyListener('colorPreset', 'Original Silver Palace');"
+            f"  window.__SILVER_PALACE_DEBUG__.setDeterministicTime({ANCHOR_T_SEC});"
+            f"}}"
+        )
+        hero_img = capture_png_image(page1080)
+        results["hero_banner"] = encode_png_under_limit(hero_img, hero_out)
+        log(f"    Saved hero banner to {hero_out} ({results['hero_banner']})")
+
     page1080.evaluate(
         f"() => {{"
-        f"  window.livelyPropertyListener('resolutionPreset', '1080p');"
+        f"  window.livelyPropertyListener('resolutionPreset', '4K (3840x2160)');"
         f"  window.livelyPropertyListener('colorPreset', 'Original Silver Palace');"
         f"  window.__SILVER_PALACE_DEBUG__.setDeterministicTime({ANCHOR_T_SEC});"
         f"}}"
     )
-    hero_img = capture_png_image(page1080)
-    results["hero_banner"] = encode_png_under_limit(hero_img, DOCS_MEDIA_DIR / "hero_banner.png")
-    log(f"    Saved hero_banner.png ({results['hero_banner']})")
-
-    log("[3/4] Generating docs/media/controls_ui.png (1920x1080 with H-key panel)...")
-    page1080.evaluate("() => { window.__SILVER_PALACE_DEBUG__.clearDeterministicTime(); }")
     page1080.keyboard.press("h")
-    page1080.wait_for_timeout(1600)
+    wait_for_settled(page1080)
+
+    lang_attr = page1080.evaluate("() => document.documentElement.lang")
     status_text = page1080.evaluate(
         "() => (document.getElementById('sp-status-readout') || {}).textContent || ''"
     )
     panel_hidden = page1080.evaluate(
         "() => Boolean((document.getElementById('sp-controls-panel') || {}).hidden)"
     )
-    if panel_hidden or "Loading" in status_text:
-        raise RuntimeError(f"Controls panel state invalid: hidden={panel_hidden}, status={status_text!r}")
+    if (
+        lang_attr != "en"
+        or panel_hidden
+        or "3840" not in status_text
+        or "HDR16F" not in status_text
+        or "Loading" in status_text
+        or "Initializing" in status_text
+    ):
+        raise RuntimeError(
+            f"Controls panel state invalid: lang={lang_attr!r}, hidden={panel_hidden}, status={status_text!r}"
+        )
 
-    page1080.evaluate(f"() => {{ window.__SILVER_PALACE_DEBUG__.setDeterministicTime({ANCHOR_T_SEC}); }}")
     controls_img = capture_png_image(page1080)
     results["controls_ui"] = encode_png_under_limit(controls_img, DOCS_MEDIA_DIR / "controls_ui.png")
     results["controls_ui"]["status_text"] = status_text
+    results["controls_ui"]["lang"] = lang_attr
     log(f"    Saved controls_ui.png ({results['controls_ui']})")
     ctx1080.close()
 
     # 2. Presets Gallery (2x2 labeled grid of 4 presets, 1920x1080 canvas of 960x540 tiles)
-    log("[4/4] Generating docs/media/presets_gallery.png (2x2 labeled grid)...")
-    ctx960 = browser.new_context(viewport={"width": 960, "height": 540}, device_scale_factor=1)
+    log("[3/3] Generating docs/media/presets_gallery.png (2x2 labeled grid)...")
+    ctx960 = browser.new_context(viewport={"width": 960, "height": 540}, device_scale_factor=1, locale="en-US")
     page960 = ctx960.new_page()
     page960.goto(base_url, wait_until="load")
     page960.wait_for_function(READINESS_JS, timeout=30000)
@@ -449,6 +481,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=None,
         help="Optional external directory to save start/mid/end GIF frames for inspection.",
     )
+    parser.add_argument(
+        "--hero-out",
+        type=Path,
+        default=None,
+        help="Optional external output path for a clean 1080p social preview banner.",
+    )
     return parser.parse_args(argv)
 
 
@@ -474,7 +512,7 @@ def main(argv: list[str] | None = None) -> int:
             executable = str(CHROME_EXE) if CHROME_EXE.exists() else None
             browser = p.chromium.launch(headless=True, executable_path=executable, args=launch_args)
             report["preview_gif"] = generate_preview_gif(browser, base_url, args.inspect_dir)
-            stills = generate_stills_and_gallery(browser, base_url)
+            stills = generate_stills_and_gallery(browser, base_url, args.hero_out)
             report.update(stills)
             browser.close()
     finally:
