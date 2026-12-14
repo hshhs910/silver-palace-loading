@@ -730,7 +730,7 @@
         const fpsStr = this.controller.state.fpsLimit;
         if (fpsStr !== "Unlimited") {
           const targetFps = parseFloat(fpsStr) || 60;
-          const minInterval = 1000 / targetFps - 1.5;
+          const minInterval = (1000 / targetFps) * 0.85;
           if (ts - this.lastRenderMs < minInterval) {
             return;
           }

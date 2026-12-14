@@ -1,0 +1,239 @@
+{
+  "title": "Silver Palace — 4K Loading Scene",
+  "description": "4K hybrid WebGL2 live wallpaper recreating the Silver Palace loading scene with real-time speed, color presets & Wallpaper Engine controls.",
+  "file": "index.html",
+  "type": "web",
+  "preview": "assets/preview_thumb.png",
+  "contentrating": "Everyone",
+  "tags": [
+    "Game",
+    "Sci-Fi",
+    "Abstract"
+  ],
+  "version": 1,
+  "general": {
+    "supportsaudioprocessing": false,
+    "properties": {
+      "globalSpeed": {
+        "order": 100,
+        "text": "Global Speed",
+        "type": "slider",
+        "value": 1.0,
+        "min": 0.0,
+        "max": 3.0,
+        "step": 0.05,
+        "fraction": true,
+        "precision": 2
+      },
+      "orbitSpeed": {
+        "order": 110,
+        "text": "Celestial Orbit Speed",
+        "type": "slider",
+        "value": 1.0,
+        "min": 0.0,
+        "max": 3.0,
+        "step": 0.05,
+        "fraction": true,
+        "precision": 2
+      },
+      "nebulaFlowSpeed": {
+        "order": 120,
+        "text": "Nebula Silk Flow Speed",
+        "type": "slider",
+        "value": 1.0,
+        "min": 0.0,
+        "max": 3.0,
+        "step": 0.05,
+        "fraction": true,
+        "precision": 2
+      },
+      "pulseSpeed": {
+        "order": 130,
+        "text": "Wave & Ray Pulse Speed",
+        "type": "slider",
+        "value": 1.0,
+        "min": 0.0,
+        "max": 3.0,
+        "step": 0.05,
+        "fraction": true,
+        "precision": 2
+      },
+      "colorPreset": {
+        "order": 140,
+        "text": "Color Preset",
+        "type": "combo",
+        "value": "Original Silver Palace",
+        "options": [
+          {
+            "label": "Original Silver Palace",
+            "value": "Original Silver Palace"
+          },
+          {
+            "label": "High-Contrast Royal Gold",
+            "value": "High-Contrast Royal Gold"
+          },
+          {
+            "label": "Midnight Sapphire",
+            "value": "Midnight Sapphire"
+          },
+          {
+            "label": "Astral Silver",
+            "value": "Astral Silver"
+          },
+          {
+            "label": "Custom",
+            "value": "Custom"
+          }
+        ]
+      },
+      "contrast": {
+        "order": 150,
+        "text": "Contrast",
+        "type": "slider",
+        "value": 1.08,
+        "min": 0.6,
+        "max": 1.6,
+        "step": 0.01,
+        "fraction": true,
+        "precision": 2
+      },
+      "brightness": {
+        "order": 160,
+        "text": "Brightness",
+        "type": "slider",
+        "value": 1.0,
+        "min": 0.5,
+        "max": 1.5,
+        "step": 0.01,
+        "fraction": true,
+        "precision": 2
+      },
+      "saturation": {
+        "order": 170,
+        "text": "Saturation",
+        "type": "slider",
+        "value": 1.05,
+        "min": 0.0,
+        "max": 1.8,
+        "step": 0.01,
+        "fraction": true,
+        "precision": 2
+      },
+      "hueShift": {
+        "order": 180,
+        "text": "Hue Shift (deg)",
+        "type": "slider",
+        "value": 0,
+        "min": -180,
+        "max": 180,
+        "step": 1,
+        "fraction": false,
+        "precision": 0
+      },
+      "accentTint": {
+        "order": 190,
+        "text": "Celestial Accent Tint",
+        "type": "color",
+        "value": "0.9098 0.8745 0.8000"
+      },
+      "skyTint": {
+        "order": 200,
+        "text": "Sky Base Tint",
+        "type": "color",
+        "value": "0.0588 0.0902 0.4275"
+      },
+      "bloomIntensity": {
+        "order": 210,
+        "text": "Bloom Intensity",
+        "type": "slider",
+        "value": 1.0,
+        "min": 0.0,
+        "max": 2.0,
+        "step": 0.02,
+        "fraction": true,
+        "precision": 2
+      },
+      "iconReadabilityDim": {
+        "order": 220,
+        "text": "Icon Readability Dim",
+        "type": "slider",
+        "value": 0.0,
+        "min": 0.0,
+        "max": 0.5,
+        "step": 0.01,
+        "fraction": true,
+        "precision": 2
+      },
+      "resolutionPreset": {
+        "order": 230,
+        "text": "Render Resolution",
+        "type": "combo",
+        "value": "Auto",
+        "options": [
+          {
+            "label": "Auto",
+            "value": "Auto"
+          },
+          {
+            "label": "1080p",
+            "value": "1080p"
+          },
+          {
+            "label": "1440p",
+            "value": "1440p"
+          },
+          {
+            "label": "4K (3840x2160)",
+            "value": "4K (3840x2160)"
+          }
+        ]
+      },
+      "sharpness": {
+        "order": 240,
+        "text": "Post-Process Sharpness",
+        "type": "slider",
+        "value": 0.4,
+        "min": 0.0,
+        "max": 1.5,
+        "step": 0.02,
+        "fraction": true,
+        "precision": 2
+      },
+      "fpsLimit": {
+        "order": 250,
+        "text": "FPS Limit",
+        "type": "combo",
+        "value": "60",
+        "options": [
+          {
+            "label": "30",
+            "value": "30"
+          },
+          {
+            "label": "60",
+            "value": "60"
+          },
+          {
+            "label": "120",
+            "value": "120"
+          },
+          {
+            "label": "Unlimited",
+            "value": "Unlimited"
+          }
+        ]
+      },
+      "particleDensity": {
+        "order": 260,
+        "text": "Star & Dust Density",
+        "type": "slider",
+        "value": 1.0,
+        "min": 0.2,
+        "max": 2.0,
+        "step": 0.05,
+        "fraction": true,
+        "precision": 2
+      }
+    }
+  }
+}

@@ -46,14 +46,14 @@
       bloomMul: 0.95
     },
     "Astral Silver": {
-      skyTint: "#0C142B",
-      accentTint: "#F0F4FF",
-      tintStrength: 0.74,
-      preserveOriginal: 0.20,
-      contrastOffset: 0.10,
-      brightnessMul: 1.02,
-      saturationMul: 0.85,
-      bloomMul: 1.12
+      skyTint: "#232A38",
+      accentTint: "#F5F8FF",
+      tintStrength: 0.86,
+      preserveOriginal: 0.08,
+      contrastOffset: 0.16,
+      brightnessMul: 1.08,
+      saturationMul: 0.22,
+      bloomMul: 1.18
     },
     "Custom": {
       skyTint: null,

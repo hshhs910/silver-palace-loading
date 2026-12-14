@@ -65,6 +65,13 @@ body {
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
+.sp-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 .sp-panel-title {
   margin: 0;
   font-size: 14px;
@@ -149,13 +156,27 @@ body {
 }
 
 .sp-btn {
+  min-height: 28px;
   padding: 6px 12px;
   border-radius: 6px;
   border: 1px solid rgba(255, 255, 255, 0.2);
   background: rgba(255, 255, 255, 0.08);
   color: var(--sp-text);
   font-size: 12px;
+  white-space: nowrap;
   cursor: pointer;
+}
+
+.sp-btn-lang {
+  padding: 5px 8px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--sp-muted);
+}
+
+.sp-btn-lang .is-active {
+  color: var(--sp-accent);
+  font-weight: 700;
 }
 
 .sp-btn:hover {
