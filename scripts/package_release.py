@@ -6,16 +6,19 @@ Creates dist/SilverPalace-Loading-4K.zip with clean root entries:
   - LivelyProperties.json
   - project.json
   - LICENSE
+  - ASSETS_NOTICE.md
   - README.txt
   - assets/
   - src/
 
-Verifies archive integrity, exact root layout (no wrapper directory), exclusion
-of source videos/analysis/verify/docs/scripts/tools/git artifacts, and metadata parity.
+Verifies archive integrity via zipfile.testzip(), computes SHA-256, validates
+17-property parity between LivelyProperties.json and project.json, and writes
+dist/RELEASE_NOTES.md with the real checksum.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 import zipfile
@@ -25,6 +28,8 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DIST_DIR = PROJECT_ROOT / "dist"
 ZIP_PATH = DIST_DIR / "SilverPalace-Loading-4K.zip"
+RELEASE_NOTES_PATH = DIST_DIR / "RELEASE_NOTES.md"
+APP_VERSION = "1.2.0"
 
 ROOT_FILES = (
     "index.html",
@@ -32,6 +37,7 @@ ROOT_FILES = (
     "LivelyProperties.json",
     "project.json",
     "LICENSE",
+    "ASSETS_NOTICE.md",
 )
 ROOT_DIRS = ("assets", "src")
 EXPECTED_TOP_LEVEL = {
@@ -40,20 +46,21 @@ EXPECTED_TOP_LEVEL = {
     "LivelyProperties.json",
     "project.json",
     "LICENSE",
+    "ASSETS_NOTICE.md",
     "README.txt",
     "assets",
     "src",
 }
 
 QUICKSTART_README_TXT = (
-    "Silver Palace — 4K Loading Scene (v1.1.0)\n"
+    f"Silver Palace — 4K Loading Scene (v{APP_VERSION})\n"
     "1. Lively Wallpaper: Drag & drop this .zip directly onto Lively (do NOT extract), then right-click -> Customize.\n"
     "2. Wallpaper Engine: Extract this .zip, then Create/Open Wallpaper -> select index.html (17 properties auto-mapped).\n"
     "3. Browser: Open index.html in Chrome/Edge and press H to toggle the bilingual EN/VI controls drawer.\n"
-    "4. Repo & License: https://github.com/hshhs910/silver-palace-loading | Code: MIT / Assets: Non-commercial fan-art\n"
+    "4. License & Assets: MIT applies to code only (LICENSE); see ASSETS_NOTICE.md for non-commercial fan-art asset terms.\n"
 )
 
-IGNORED_FILE_NAMES = {".DS_Store", "Thumbs.db", "ribbon_field.png", "ribbon_field.js", "PROFILE_CARD.md"}
+IGNORED_FILE_NAMES = {".DS_Store", "Thumbs.db", "ribbon_field.png", "ribbon_field.js"}
 FORBIDDEN_SUBSTRINGS = (
     ".mkv",
     ".mp4",
@@ -62,7 +69,6 @@ FORBIDDEN_SUBSTRINGS = (
     "scripts/",
     "tools/",
     "docs/",
-    "PROFILE_CARD.md",
     ".git/",
     "dist/",
     "__pycache__",
@@ -77,6 +83,14 @@ def should_include_rel(rel_posix: str, name: str) -> bool:
     if "__pycache__" in parts or ".git" in parts:
         return False
     return True
+
+
+def compute_sha256(file_path: Path) -> str:
+    h = hashlib.sha256()
+    with file_path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def package_zip() -> Path:
@@ -110,7 +124,7 @@ def package_zip() -> Path:
     return ZIP_PATH
 
 
-def verify_zip(zip_path: Path) -> None:
+def verify_zip(zip_path: Path) -> tuple[int, str, int]:
     with zipfile.ZipFile(zip_path, "r") as zf:
         bad = zf.testzip()
         if bad is not None:
@@ -138,7 +152,7 @@ def verify_zip(zip_path: Path) -> None:
         if (
             info.get("Title") != "Silver Palace — 4K Loading Scene"
             or info.get("Author") != "hshhs910"
-            or info.get("AppVersion") != "1.1.0"
+            or info.get("AppVersion") != APP_VERSION
         ):
             raise RuntimeError(f"Unexpected LivelyInfo.json metadata inside ZIP: {info}")
 
@@ -154,18 +168,75 @@ def verify_zip(zip_path: Path) -> None:
             )
 
         size_bytes = zip_path.stat().st_size
+        sha256_hex = compute_sha256(zip_path)
         print(f"Archive path : {zip_path}", flush=True)
         print(f"Archive size : {size_bytes:,} bytes ({size_bytes / (1024 * 1024):.2f} MiB / {size_bytes / 1_000_000:.2f} MB)", flush=True)
+        print(f"SHA-256      : {sha256_hex}", flush=True)
         print(f"Total files  : {len(names)}", flush=True)
         print(f"Root entries : {sorted(top_level)}", flush=True)
         print("LivelyInfo   :", json.dumps({k: info[k] for k in ("AppVersion", "Title", "Author", "License", "FileName")}, ensure_ascii=False), flush=True)
         print(f"WE project   : {len(we_props)} properties matched 1:1 with LivelyProperties.json", flush=True)
         print("ZIP VERIFICATION PASSED", flush=True)
+        return size_bytes, sha256_hex, len(names)
+
+
+def write_release_notes(zip_path: Path, size_bytes: int, sha256_hex: str, file_count: int) -> Path:
+    mb_dec = size_bytes / 1_000_000.0
+    mib_bin = size_bytes / (1024.0 * 1024.0)
+    notes = f"""# Silver Palace — 4K Loading Scene `v{APP_VERSION}`
+
+**4K hybrid WebGL2 (`RGBA16F` HDR) live wallpaper** recreating the loading screen of *Silver Palace* (Silver Studio / Elementa Games), with bilingual **EN/VI controls**, **Lively Wallpaper & Wallpaper Engine** integration, and calibrated frame pacing.
+
+---
+
+## Quick Install
+
+### Lively Wallpaper (Windows)
+1. Download **`{zip_path.name}`** attached below *(do **not** download `Source code (zip)` and do **not** extract before importing)*.
+2. **Drag & drop `{zip_path.name}`** straight onto the Lively Wallpaper window.
+3. Right-click the active wallpaper → **Customize** to adjust speed, presets, resolution, and icon readability dimming.
+
+### Wallpaper Engine (Windows / Steam)
+1. Download and extract **`{zip_path.name}`**.
+2. Click **Create Wallpaper / Open Wallpaper** → select **`index.html`**.
+3. All **17 properties** map automatically via `project.json`.
+
+### Browser / Live Demo
+- Open **[Live Demo](https://hshhs910.github.io/silver-palace-loading/)** or open local `index.html`, then press **`H`** to toggle the bilingual **EN / VI** controls drawer.
+
+---
+
+## What's New in `v{APP_VERSION}`
+
+- **True 60 FPS Cap on 120/144/165Hz Displays:** Replaced frame-interval gating in `src/webgl/renderer.js` with a delta-time accumulator so `fpsLimit = 60` holds steady ~60 FPS on high-refresh monitors without frame drift.
+- **Explicit Asset Licensing Scope (`ASSETS_NOTICE.md`):** Separated pure MIT source licensing (`LICENSE`) from non-commercial fan-art asset terms (`ASSETS_NOTICE.md`, also included at the root of `{zip_path.name}`).
+- **Smoother 24 FPS Showcase & Refined `Midnight Sapphire`:** Upgraded `docs/media/preview.gif` to 24 FPS under 4.9 MB and deepened cool indigo-cerulean separation in `Midnight Sapphire`.
+- **Automated Checksums & Repository Polish:** Added real `SHA-256` generation to `package_release.py`, renamed `tools/extraction/extract_flow_and_atlas.py`, switched README download URLs to absolute paths, and refined `.gitattributes` Linguist rules.
+
+---
+
+## Checksums & Archive Info
+
+- **File:** `{zip_path.name}` (`{size_bytes:,}` bytes · `{mb_dec:.2f} MB` / `{mib_bin:.2f} MiB` · `{file_count}` files)
+- **Root Layout:** `index.html`, `LivelyInfo.json`, `LivelyProperties.json`, `project.json`, `LICENSE`, `ASSETS_NOTICE.md`, `README.txt`, `assets/`, `src/`
+- **SHA-256:**
+```text
+{sha256_hex}  {zip_path.name}
+```
+Verify locally in PowerShell:
+```powershell
+Get-FileHash {zip_path.name} -Algorithm SHA256
+```
+"""
+    RELEASE_NOTES_PATH.write_text(notes, encoding="utf-8")
+    return RELEASE_NOTES_PATH
 
 
 def main() -> int:
     zp = package_zip()
-    verify_zip(zp)
+    size_bytes, sha256_hex, file_count = verify_zip(zp)
+    notes_path = write_release_notes(zp, size_bytes, sha256_hex, file_count)
+    print(f"Release notes: {notes_path}", flush=True)
     return 0
 
 

@@ -16,7 +16,7 @@ These scripts are the **offline source-analysis, texture extraction, and quantit
 | `analyze_video.py` | Extracts key frames, layer kinematics, optical flow, and baseline `analysis/spec.json` | Yes |
 | `extract_assets.py` | Synthesizes clean 4K static plate and initial geometry | Yes |
 | `extract_fine_features.py` | Extracts orbital glyphs, inner dots, radial rays, and spline profiles | Yes |
-| `extract_v3_assets.py` | Generates V3 polar lensing arch, horizon beam, impasto brush atlas, 4K pigment/flow fields & `glyph_atlas` | Yes |
+| `extract_flow_and_atlas.py` | Generates flow-advected ribbon pigment/flow fields, polar lensing arch, horizon beam, impasto brush atlas & `glyph_atlas` | Yes |
 | `verify_wallpaper.py` | Compares live WebGL2 output against the local video via SSIM, Delta-E, IoU, and motion correlation | Yes |
 
 ## Running (Only If Supplying Your Own Source Capture)
@@ -25,6 +25,6 @@ Place a 4K 30fps recording at `Silver_Palace_07_25.mkv` in the repository root a
 
 ```powershell
 uv run tools/extraction/analyze_video.py
-uv run tools/extraction/extract_v3_assets.py
+uv run tools/extraction/extract_flow_and_atlas.py
 uv run tools/extraction/verify_wallpaper.py --v3-iter 1
 ```

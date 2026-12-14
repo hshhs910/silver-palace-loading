@@ -1,3 +1,5 @@
 tools/** linguist-vendored
 scripts/** linguist-vendored
 assets/** linguist-vendored
+src/data/sceneData.js linguist-generated
+src/shaders/shaderBundle.js linguist-generated
