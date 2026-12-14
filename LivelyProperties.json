@@ -1,0 +1,142 @@
+{
+  "globalSpeed": {
+    "type": "slider",
+    "text": "Global Speed / Tốc độ tổng thể",
+    "min": 0.0,
+    "max": 3.0,
+    "step": 0.05,
+    "value": 1.0
+  },
+  "orbitSpeed": {
+    "type": "slider",
+    "text": "Celestial Orbit Speed / Tốc độ vòng thiên văn",
+    "min": 0.0,
+    "max": 3.0,
+    "step": 0.05,
+    "value": 1.0
+  },
+  "nebulaFlowSpeed": {
+    "type": "slider",
+    "text": "Nebula Silk Flow Speed / Tốc độ dải lụa",
+    "min": 0.0,
+    "max": 3.0,
+    "step": 0.05,
+    "value": 1.0
+  },
+  "pulseSpeed": {
+    "type": "slider",
+    "text": "Wave & Ray Pulse Speed / Tốc độ nhịp sóng sáng",
+    "min": 0.0,
+    "max": 3.0,
+    "step": 0.05,
+    "value": 1.0
+  },
+  "colorPreset": {
+    "type": "dropdown",
+    "text": "Color Preset / Bảng màu",
+    "value": 0,
+    "items": [
+      "Original Silver Palace",
+      "High-Contrast Royal Gold",
+      "Midnight Sapphire",
+      "Astral Silver",
+      "Custom"
+    ]
+  },
+  "contrast": {
+    "type": "slider",
+    "text": "Contrast / Độ tương phản",
+    "min": 0.6,
+    "max": 1.6,
+    "step": 0.01,
+    "value": 1.08
+  },
+  "brightness": {
+    "type": "slider",
+    "text": "Brightness / Độ sáng",
+    "min": 0.5,
+    "max": 1.5,
+    "step": 0.01,
+    "value": 1.0
+  },
+  "saturation": {
+    "type": "slider",
+    "text": "Saturation / Độ bão hòa màu",
+    "min": 0.0,
+    "max": 1.8,
+    "step": 0.01,
+    "value": 1.05
+  },
+  "hueShift": {
+    "type": "slider",
+    "text": "Hue Shift / Xoay dải màu (deg)",
+    "min": -180,
+    "max": 180,
+    "step": 1,
+    "value": 0
+  },
+  "accentTint": {
+    "type": "color",
+    "text": "Accent Tint / Màu nhấn thiên văn",
+    "value": "#E8DFCC"
+  },
+  "skyTint": {
+    "type": "color",
+    "text": "Sky Tint / Màu nền trời",
+    "value": "#0F176D"
+  },
+  "bloomIntensity": {
+    "type": "slider",
+    "text": "Bloom Intensity / Cường độ phát sáng",
+    "min": 0.0,
+    "max": 2.0,
+    "step": 0.02,
+    "value": 1.0
+  },
+  "iconReadabilityDim": {
+    "type": "slider",
+    "text": "Icon Readability Dim / Làm dịu nền đọc icon",
+    "min": 0.0,
+    "max": 0.5,
+    "step": 0.01,
+    "value": 0.0
+  },
+  "resolutionPreset": {
+    "type": "dropdown",
+    "text": "Resolution / Độ phân giải render",
+    "value": 0,
+    "items": [
+      "Auto",
+      "1080p",
+      "1440p",
+      "4K (3840x2160)"
+    ]
+  },
+  "sharpness": {
+    "type": "slider",
+    "text": "Sharpness / Độ sắc nét hậu kỳ",
+    "min": 0.0,
+    "max": 1.5,
+    "step": 0.02,
+    "value": 0.4
+  },
+  "fpsLimit": {
+    "type": "dropdown",
+    "text": "FPS Limit / Giới hạn FPS",
+    "value": 1,
+    "items": [
+      "30",
+      "60",
+      "120",
+      "Unlimited"
+    ]
+  },
+  "particleDensity": {
+    "type": "slider",
+    "text": "Star & Mote Density / Mật độ sao & bụi sáng",
+    "min": 0.2,
+    "max": 2.0,
+    "step": 0.05,
+    "value": 1.0
+  }
+}

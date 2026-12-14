@@ -1,0 +1,18 @@
+# Raw source media & capture scratch
+*.mkv
+*.mp4
+
+# Analysis, verification & internal handoff artifacts
+analysis/
+verify/
+dist/
+V3_HANDOFF.md
+
+# Python / Node / OS clutter
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+*.log
+.DS_Store
+Thumbs.db

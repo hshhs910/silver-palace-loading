@@ -1,0 +1,14 @@
+{
+  "AppVersion": "1.0.0",
+  "Title": "Silver Palace — 4K Loading Scene",
+  "Thumbnail": "assets/preview_thumb.png",
+  "Preview": "assets/preview_thumb.png",
+  "Desc": "4K WebGL2 Live Wallpaper recreating the Silver Palace loading scene with real-time speed & color controls.",
+  "Author": "hshhs910",
+  "License": "MIT",
+  "Contact": "https://github.com/hshhs910/silver-palace-loading",
+  "Type": 1,
+  "FileName": "index.html",
+  "Arguments": "",
+  "IsAbsolutePath": false
+}
