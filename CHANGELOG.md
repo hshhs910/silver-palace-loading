@@ -5,6 +5,21 @@ All notable changes to **Silver Palace — 4K Loading Scene** will be documented
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-14
+
+### Fixed
+- **60 FPS Cap on High-Refresh Displays:** Replaced interval-based skipping in `src/webgl/renderer.js` with a clamped delta-time accumulator (`frameAccumulatorMs %= targetFrameMs`), restoring steady `~60 FPS` pacing on 120/144/165Hz monitors without animation speed drift.
+
+### Added
+- **Explicit Asset Licensing Scope (`ASSETS_NOTICE.md`):** Created root [`ASSETS_NOTICE.md`](ASSETS_NOTICE.md) (and packed it into `dist/SilverPalace-Loading-4K.zip`) clarifying that MIT in `LICENSE` applies solely to source code, while `assets/` remain non-commercial fan-art © Silver Studio / Elementa Games.
+- **Automated SHA-256 Release Checksums:** `scripts/package_release.py` now computes the live `SHA-256` digest of `dist/SilverPalace-Loading-4K.zip` and writes it directly into `dist/RELEASE_NOTES.md`.
+- **README Requirements Section:** Added explicit OS, WebGL2 `RGBA16F` GPU, wallpaper host, and offline archive size requirements.
+
+### Changed
+- **24 FPS Showcase Preview GIF:** Upgraded `docs/media/preview.gif` to `1152×648` at **24 FPS** (`4.0s` seamless loop encoded via `gifski`) while staying under `4.9 MB` (`4.35 MB`).
+- **Deeper `Midnight Sapphire` Preset:** Refined `Midnight Sapphire` (`#041B5C` / `#52C4FF`) in `src/config/presets.js` to suppress lower-mosaic warm gold bleed and refreshed `docs/media/presets_gallery.png`.
+- **Repository Hygiene & Linguist Hints:** Renamed `tools/extraction/extract_v3_assets.py` → [`tools/extraction/extract_flow_and_atlas.py`](tools/extraction/extract_flow_and_atlas.py), removed leftover `hero_banner` / profile-card references from scripts, switched `README.md` download links to absolute GitHub URLs, updated `Performance` metrics, and added `linguist-generated` attributes in `.gitattributes`.
+
 ## [1.1.0] - 2026-12-14
 
 ### Added

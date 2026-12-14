@@ -6,7 +6,7 @@
 
 <p>
   <a href="https://github.com/hshhs910/silver-palace-loading/releases/latest">
-    <img src="https://img.shields.io/github/v/release/hshhs910/silver-palace-loading?label=Release&color=E0BF73&style=for-the-badge" alt="GitHub Release v1.1.0" />
+    <img src="https://img.shields.io/github/v/release/hshhs910/silver-palace-loading?label=Release&color=E0BF73&style=for-the-badge" alt="GitHub Release v1.2.0" />
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/Code%20License-MIT-6EE7B7?style=for-the-badge" alt="Code License: MIT" />
@@ -17,7 +17,7 @@
 <p>
   <a href="https://hshhs910.github.io/silver-palace-loading/"><strong>▶ Live Demo</strong></a>
   &nbsp;·&nbsp;
-  <a href="../../releases/latest/download/SilverPalace-Loading-4K.zip"><strong>⬇ Download <code>.zip</code></strong></a>
+  <a href="https://github.com/hshhs910/silver-palace-loading/releases/latest/download/SilverPalace-Loading-4K.zip"><strong>⬇ Download <code>.zip</code></strong></a>
   &nbsp;·&nbsp;
   <a href="#tieng-viet"><strong>🇻🇳 Tiếng Việt</strong></a>
 </p>
@@ -33,19 +33,28 @@
 ## Install in 30 Seconds
 
 ### 1. Lively Wallpaper (Windows — Recommended)
-1. Download [**`SilverPalace-Loading-4K.zip`**](../../releases/latest/download/SilverPalace-Loading-4K.zip) from the Latest Release.
+1. Download [**`SilverPalace-Loading-4K.zip`**](https://github.com/hshhs910/silver-palace-loading/releases/latest/download/SilverPalace-Loading-4K.zip) from the Latest Release.
    > **Important:** Download `SilverPalace-Loading-4K.zip` directly — do **not** download GitHub's `Source code (zip)` and do **not** extract the archive before importing.
 2. **Drag and drop `SilverPalace-Loading-4K.zip`** straight onto the Lively Wallpaper window.
 3. Right-click the active wallpaper in Lively → **Customize** to adjust speed, color presets, 4K resolution, and icon readability dimming inside Lively's native settings panel *(the `H`-key overlay is only for browser viewing)*.
 
 ### 2. Wallpaper Engine (Windows / Steam)
-1. Download and extract [**`SilverPalace-Loading-4K.zip`**](../../releases/latest/download/SilverPalace-Loading-4K.zip).
+1. Download and extract [**`SilverPalace-Loading-4K.zip`**](https://github.com/hshhs910/silver-palace-loading/releases/latest/download/SilverPalace-Loading-4K.zip).
 2. In Wallpaper Engine, click **Create Wallpaper / Open Wallpaper** → select **`index.html`**.
 3. All **17 properties** (motion, color presets, RGB pickers, bloom, resolution, FPS cap, particle density) load automatically via [`project.json`](project.json) and `window.wallpaperPropertyListener`.
 
 ### 3. Browser / Live Demo (Offline `file://` Ready)
 - Open the hosted [**Live Demo**](https://hshhs910.github.io/silver-palace-loading/) or open local `index.html` directly in Chrome / Edge (works 100% offline with inline asset bundles).
 - Press **`H`** to open the bilingual controls panel (auto-detects `EN` / `VI` from browser locale, with a one-click **`EN / VI`** toggle in the header).
+
+---
+
+## Requirements
+
+- **Operating System:** Windows 10 / 11 for desktop wallpaper hosts *(or any desktop OS with a WebGL2 browser for Live Demo / `index.html`)*.
+- **Graphics (GPU):** WebGL2-capable GPU supporting `EXT_color_buffer_float` for `RGBA16F` HDR rendering *(automatically falls back to `RGBA8` on older GPUs)*.
+- **Wallpaper Host:** [**Lively Wallpaper**](https://www.rocksdanister.com/lively/) `2.x+` or [**Wallpaper Engine**](https://www.wallpaperengine.io/) *(Steam Web wallpaper)*.
+- **Download Size:** `4.13 MB` (`3.94 MiB`, self-contained offline `.zip` — zero runtime CDN or external dependencies).
 
 ---
 
@@ -61,7 +70,7 @@
 | :--- | :---: | :---: | :--- |
 | **Original Silver Palace** | `#0F176D` | `#E8DFCC` | Calibrated baseline preserving the cobalt sky & warm ivory-gold mosaic |
 | **High-Contrast Royal Gold** | `#050B44` | `#FFD27D` | Deepened sapphire shadows with imperial gold highlights & stronger bloom |
-| **Midnight Sapphire** | `#071E59` | `#A6D4FF` | Cool obsidian night sky paired with icy cyan-silver celestial accents |
+| **Midnight Sapphire** | `#041B5C` | `#52C4FF` | Deepened indigo-sapphire night sky paired with icy cerulean celestial highlights |
 | **Astral Silver** | `#232A38` | `#F5F8FF` | Low-saturation monochrome moonlight silver with crisp silver-white highlights |
 | **Custom** | *User Pick* | *User Pick* | Full manual control over `Sky Tint`, `Accent Tint`, contrast, saturation & hue |
 
@@ -140,7 +149,7 @@ All runtime assets are already pre-bundled in `assets/` and `src/`. You do **not
    ```powershell
    py -3 scripts/package_release.py
    ```
-   Outputs and verifies `dist/SilverPalace-Loading-4K.zip` with `index.html`, `LivelyInfo.json`, `LivelyProperties.json`, `project.json`, `LICENSE`, `README.txt`, `assets/`, and `src/` at archive root.
+   Outputs and verifies `dist/SilverPalace-Loading-4K.zip` (`index.html`, `LivelyInfo.json`, `LivelyProperties.json`, `project.json`, `LICENSE`, `ASSETS_NOTICE.md`, `README.txt`, `assets/`, `src/` at archive root) and writes `dist/RELEASE_NOTES.md` with its computed `SHA-256` checksum.
 3. **Regenerate showcase media (optional, requires `uv` + Chrome + FFmpeg):**
    ```powershell
    uv run scripts/generate_showcase_media.py
@@ -156,12 +165,11 @@ Measured on **NVIDIA GeForce RTX 3050 Laptop GPU · AMD Ryzen 7 4800H · Windows
 
 | Resolution | FPS (`Unlimited` VSync) | FPS (`60` Limit) | JS Heap RAM | Estimated GPU VRAM (FBOs + Textures) |
 | :--- | :---: | :---: | :---: | :---: |
-| **1080p** (`1920×1080`) | `143.6 FPS` | `48.5 FPS`* | `~19 MB` | `~90 – 120 MB` |
-| **1440p** (`2560×1440`) | `143.4 FPS` | `48.9 FPS`* | `~19 MB` | `~115 – 155 MB` |
-| **4K** (`3840×2160`) | `144.0 FPS` | `49.5 FPS`* | `~14 MB` | `~160 – 220 MB` |
+| **1080p** (`1920×1080`) | `115.7 FPS` *(peak `144.1`)* | `60.0 FPS` | `~18 MB` | `~90 – 120 MB` |
+| **1440p** (`2560×1440`) | `103.0 FPS` *(peak `142.1`)* | `60.1 FPS` | `~19 MB` | `~115 – 155 MB` |
+| **4K** (`3840×2160`) | `109.8 FPS` *(peak `136.2`)* | `59.7 FPS` | `~13 MB` | `~160 – 220 MB` |
 
-<sub>*On a 144 Hz VSync panel, `requestAnimationFrame` steps in multiples of 6.94 ms, so a 60 FPS cap snaps to every 3rd refresh (~48–50 FPS); on standard 60 Hz displays it holds 60 FPS.</sub>
-
+- **Accurate Frame Pacing:** Delta-time accumulator pacing holds `30` (`30.0 FPS` measured), `60` (`59.7–60.1 FPS` measured), and `120` FPS caps accurately on both 60 Hz and 120/144/165 Hz displays.
 - **Power Saving:** Automatically pauses WebGL rendering whenever the page/desktop is occluded (`document.visibilitychange`) or when `globalSpeed` is set to `0` (`0` GPU draw calls).
 - **Recommended Cap:** Set `FPS Limit` to `30` or `60` on laptops to keep GPU utilization minimal.
 
@@ -169,8 +177,8 @@ Measured on **NVIDIA GeForce RTX 3050 Laptop GPU · AMD Ryzen 7 4800H · Windows
 
 ## License & Fan-Art Disclaimer
 
-- **Source Code (`src/`, `scripts/`, `tools/`, GLSL shaders):** Licensed under the [**MIT License**](LICENSE).
-- **Derived Artwork Textures (`assets/`):** Visual artwork and *Silver Palace* IP belong to **Silver Studio / Elementa Games**. Included strictly for **non-commercial fan-made wallpaper use**. If you are a rights holder and would like any asset removed, please open a GitHub Issue and it will be taken down immediately.
+- **Source Code (`src/`, `scripts/`, `tools/`, GLSL shaders, `index.html`, configs):** Licensed under the [**MIT License**](LICENSE).
+- **Derived Artwork Textures (`assets/`):** Visual artwork and *Silver Palace* IP belong to **Silver Studio / Elementa Games**. Excluded from MIT and distributed strictly for non-commercial fan-made wallpaper use — see [**`ASSETS_NOTICE.md`**](ASSETS_NOTICE.md) for full scope and immediate takedown instructions via GitHub Issue.
 
 ---
 
@@ -180,7 +188,7 @@ Measured on **NVIDIA GeForce RTX 3050 Laptop GPU · AMD Ryzen 7 4800H · Windows
 
 ### Cài đặt trong 30 giây
 - **Lively Wallpaper (Khuyên dùng):**
-  1. Tải trực tiếp file [**`SilverPalace-Loading-4K.zip`**](../../releases/latest/download/SilverPalace-Loading-4K.zip) *(không tải `Source code (zip)` của GitHub và **không giải nén trước**)*.
+  1. Tải trực tiếp file [**`SilverPalace-Loading-4K.zip`**](https://github.com/hshhs910/silver-palace-loading/releases/latest/download/SilverPalace-Loading-4K.zip) *(không tải `Source code (zip)` của GitHub và **không giải nén trước**)*.
   2. **Kéo thả thẳng file `.zip`** vào cửa sổ Lively Wallpaper.
   3. Chuột phải vào hình nền trong Lively → chọn **Customize** để mở bảng chỉnh thông số của Lively *(phím `H` chỉ dùng khi mở trên trình duyệt)*.
 - **Wallpaper Engine:**
