@@ -10,7 +10,7 @@
 
 Captures deterministic hardware WebGL2 frames directly from index.html via headless
 Google Chrome, producing:
-  - docs/media/preview.gif         (960x540 seamless loop, 15 fps, FFmpeg 2-pass, <= 4.8 MB)
+  - docs/media/preview.gif         (1152x648 or 1280x720 seamless loop, 24 fps, <= 4.9 MB)
   - docs/media/presets_gallery.png (2x2 labeled grid of 4 presets, < 1.5 MB)
   - docs/media/controls_ui.png     (1920x1080 EN UI with H-key panel open, < 1.5 MB)
 """
@@ -22,6 +22,7 @@ import functools
 import http.server
 import io
 import json
+import shutil
 import socketserver
 import subprocess
 import tempfile
@@ -41,7 +42,7 @@ CHROME_EXE = Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe")
 ANCHOR_T_SEC = 1.658
 CYCLE_PERIOD_SEC = 8.033333
 
-GIF_MAX_BYTES = 4_800_000          # <= 4.8 MB strict ceiling
+GIF_MAX_BYTES = 4_900_000          # <= 4.9 MB strict ceiling
 PNG_MAX_BYTES = 1_450_000          # Strictly < 1.5 MB (1,500,000 bytes)
 
 PRESET_LABELS = [
@@ -180,14 +181,29 @@ def capture_raw_loop_frames(
     return raw_frames
 
 
-def make_seamless_loop(raw_slice: list[np.ndarray], n_frames: int, blend_k: int, deadband: int) -> list[np.ndarray]:
-    """Tail-blend raw frames into head and suppress sub-threshold background sensor shimmer."""
+def make_seamless_loop(
+    raw_slice: list[np.ndarray],
+    n_frames: int,
+    blend_k: int,
+    deadband: int,
+    static_pin: int = 0,
+    despike: bool = False,
+) -> list[np.ndarray]:
+    """Tail-blend raw frames into head, pin static background pixels, and suppress sub-threshold shimmer."""
     blended_frames = [f.copy() for f in raw_slice[:n_frames]]
     for k in range(blend_k):
         alpha = float(blend_k - k) / float(blend_k + 1)
         head = raw_slice[k].astype(np.float32)
         tail = raw_slice[n_frames + k].astype(np.float32)
         blended_frames[k] = np.clip(np.rint(head * (1.0 - alpha) + tail * alpha), 0, 255).astype(np.uint8)
+
+    if static_pin > 0:
+        stack = np.stack(blended_frames, axis=0)
+        ptp = np.max(np.ptp(stack, axis=0), axis=2)
+        static_mask = ptp <= static_pin
+        base = blended_frames[0]
+        for idx in range(1, len(blended_frames)):
+            blended_frames[idx][static_mask] = base[static_mask]
 
     if deadband <= 0:
         return blended_frames
@@ -199,10 +215,82 @@ def make_seamless_loop(raw_slice: list[np.ndarray], n_frames: int, blend_k: int,
         cur = cur_u8.astype(np.int16)
         max_diff = np.max(np.abs(cur - prev), axis=2)
         keep_cur = max_diff > deadband
+        if despike:
+            p = np.pad(keep_cur, 1, mode="constant", constant_values=False)
+            has_neigh = (
+                p[:-2, :-2] | p[:-2, 1:-1] | p[:-2, 2:]
+                | p[1:-1, :-2] | p[1:-1, 2:]
+                | p[2:, :-2] | p[2:, 1:-1] | p[2:, 2:]
+            )
+            keep_cur &= has_neigh | (max_diff > deadband * 2)
         nxt = np.where(keep_cur[:, :, None], cur_u8, out[-1])
         out.append(nxt)
         prev = nxt.astype(np.int16)
     return out
+
+
+def find_gifski() -> str | None:
+    """Locate gifski CLI binary (avoiding GUI-only MSI installs)."""
+    candidates: list[Path] = []
+    cargo_bin = Path.home() / ".cargo" / "bin" / "gifski.exe"
+    if cargo_bin.is_file():
+        candidates.append(cargo_bin)
+    which_hit = shutil.which("gifski")
+    if which_hit:
+        candidates.append(Path(which_hit))
+
+    seen: set[str] = set()
+    for cand in candidates:
+        resolved = str(cand.resolve())
+        if resolved in seen or "Program Files\\gifski" in resolved:
+            continue
+        seen.add(resolved)
+        try:
+            res = subprocess.run([resolved, "--version"], capture_output=True, text=True, timeout=3)
+            if res.returncode == 0:
+                return resolved
+        except (OSError, subprocess.SubprocessError):
+            continue
+    return None
+
+
+def prepare_frames_for_size(raw_frames: list[np.ndarray], target_wh: tuple[int, int]) -> list[np.ndarray]:
+    """Resize raw captured frames cleanly before temporal pinning/deadband stabilization."""
+    w, h = target_wh
+    if raw_frames and raw_frames[0].shape[1] == w and raw_frames[0].shape[0] == h:
+        return raw_frames
+    return [
+        np.asarray(Image.fromarray(f).resize((w, h), Image.Resampling.LANCZOS), dtype=np.uint8)
+        for f in raw_frames
+    ]
+
+
+def encode_gif_with_gifski(
+    gifski_exe: str,
+    frames_dir: Path,
+    fps: int,
+    out_gif: Path,
+    width: int,
+    height: int,
+    quality: int,
+    motion_quality: int,
+    lossy_quality: int,
+) -> tuple[int, str]:
+    cmd = [
+        gifski_exe,
+        "--quiet",
+        "--fps", str(fps),
+        "--repeat", "0",
+        "-W", str(width),
+        "-H", str(height),
+        "--quality", str(quality),
+        "--motion-quality", str(motion_quality),
+        "--lossy-quality", str(lossy_quality),
+        "-o", str(out_gif),
+        *(str(p) for p in sorted(frames_dir.glob("f*.png"))),
+    ]
+    subprocess.run(cmd, check=True)
+    return out_gif.stat().st_size, f"gifski(q={quality},mq={motion_quality},lq={lossy_quality})"
 
 
 def encode_gif_two_pass_from_dir(
@@ -210,47 +298,37 @@ def encode_gif_two_pass_from_dir(
     fps: int,
     out_gif: Path,
     max_colors: int,
-    bayer_scale: int,
-    scale_wh: tuple[int, int] | None = None,
-) -> int:
+    dither: str,
+) -> tuple[int, str]:
     pal_path = frames_dir / "palette.png"
-    scale_prefix = f"scale={scale_wh[0]}:{scale_wh[1]}:flags=lanczos," if scale_wh is not None else ""
     subprocess.run(
         [
             "ffmpeg", "-y", "-v", "error",
             "-framerate", str(fps),
             "-i", str(frames_dir / "f%04d.png"),
-            "-vf", f"{scale_prefix}palettegen=max_colors={max_colors}:stats_mode=diff",
+            "-vf", f"palettegen=max_colors={max_colors}:stats_mode=diff",
             str(pal_path),
         ],
         check=True,
     )
-    if scale_wh is not None:
-        lavfi = (
-            f"[0:v]scale={scale_wh[0]}:{scale_wh[1]}:flags=lanczos[x];"
-            f"[x][1:v]paletteuse=dither=bayer:bayer_scale={bayer_scale}:diff_mode=rectangle"
-        )
-    else:
-        lavfi = f"paletteuse=dither=bayer:bayer_scale={bayer_scale}:diff_mode=rectangle"
-
     subprocess.run(
         [
             "ffmpeg", "-y", "-v", "error",
             "-framerate", str(fps),
             "-i", str(frames_dir / "f%04d.png"),
             "-i", str(pal_path),
-            "-lavfi", lavfi,
+            "-lavfi", f"paletteuse=dither={dither}:diff_mode=rectangle",
             "-loop", "0",
             str(out_gif),
         ],
         check=True,
     )
-    return out_gif.stat().st_size
+    return out_gif.stat().st_size, f"ffmpeg({dither})"
 
 
 def generate_preview_gif(browser: Any, base_url: str, inspect_dir: Path | None) -> dict[str, Any]:
-    log("[1/3] Generating docs/media/preview.gif (960x540 seamless 2-pass FFmpeg loop, <= 4.8 MB)...")
-    ctx = browser.new_context(viewport={"width": 960, "height": 540}, device_scale_factor=1, locale="en-US")
+    log("[1/3] Generating docs/media/preview.gif (24 fps seamless loop, <= 4.9 MB)...")
+    ctx = browser.new_context(viewport={"width": 1280, "height": 720}, device_scale_factor=1, locale="en-US")
     page = ctx.new_page()
     page.goto(base_url, wait_until="load")
     page.wait_for_function(READINESS_JS, timeout=30000)
@@ -263,75 +341,114 @@ def generate_preview_gif(browser: Any, base_url: str, inspect_dir: Path | None) 
     )
     wait_for_settled(page)
 
-    fps = 15
-    n_frames_4s = 60
-    blend_k = 10
+    fps = 24
+    n_frames_4s = 96
+    blend_k = 12
     raw_frames = capture_raw_loop_frames(page, n_frames_4s, CYCLE_PERIOD_SEC / 2.0, blend_k)
     ctx.close()
 
     out_gif = DOCS_MEDIA_DIR / "preview.gif"
     out_gif.parent.mkdir(parents=True, exist_ok=True)
-    target_limit = 4_700_000  # stay safely <= 4.80 MB
+    target_limit = 4_850_000  # stay safely <= 4.90 MB
 
-    # Try 960x540 @ 15fps first, then fallback to 854x480 if needed
-    specs: list[tuple[tuple[int, int] | None, int, float, int, int, int]] = [
-        (None, 60, 4.0, 8, 160, 5),
-        (None, 60, 4.0, 10, 160, 5),
-        (None, 60, 4.0, 10, 144, 5),
-        (None, 60, 4.0, 12, 144, 5),
-        (None, 60, 4.0, 12, 128, 5),
-        (None, 60, 4.0, 14, 128, 5),
-        (None, 60, 4.0, 14, 112, 5),
-        ((854, 480), 60, 4.0, 6, 192, 4),
-        ((854, 480), 60, 4.0, 10, 160, 5),
-    ]
+    gifski_exe = find_gifski()
+    resized_cache: dict[tuple[int, int], list[np.ndarray]] = {(1280, 720): raw_frames}
+
+    def get_resized(wh: tuple[int, int]) -> list[np.ndarray]:
+        if wh not in resized_cache:
+            resized_cache[wh] = prepare_frames_for_size(raw_frames, wh)
+        return resized_cache[wh]
 
     chosen: dict[str, Any] | None = None
-    last_written_key: tuple[int, int] | None = None
+    last_written_key: tuple[Any, ...] | None = None
 
     with tempfile.TemporaryDirectory() as tmpdir:
         tmp = Path(tmpdir)
-        for scale_wh, n_frames, dur_sec, deadband, max_colors, bayer_scale in specs:
-            if last_written_key != (n_frames, deadband):
-                for old_png in tmp.glob("f*.png"):
-                    old_png.unlink()
-                seq = make_seamless_loop(raw_frames, n_frames, blend_k, deadband)
-                for idx, arr in enumerate(seq):
-                    Image.fromarray(arr).save(tmp / f"f{idx:04d}.png", format="PNG", compress_level=1)
-                last_written_key = (n_frames, deadband)
 
-            sz = encode_gif_two_pass_from_dir(tmp, fps, out_gif, max_colors, bayer_scale, scale_wh=scale_wh)
-            w_out, h_out = scale_wh if scale_wh is not None else (960, 540)
-            mb_dec = sz / 1_000_000.0
-            log(
-                f"    2-pass GIF ({w_out}x{h_out}, {dur_sec:.2f}s, {fps}fps, deadband={deadband}, colors={max_colors}, bayer={bayer_scale}): "
-                f"{mb_dec:.2f} MB"
-            )
-            if sz <= target_limit:
-                chosen = {
-                    "width": w_out,
-                    "height": h_out,
-                    "duration_sec": dur_sec,
-                    "fps": fps,
-                    "frames": n_frames,
-                    "deadband": deadband,
-                    "max_colors": max_colors,
-                    "bayer_scale": bayer_scale,
-                    "bytes": sz,
-                }
-                break
+        def write_stabilized(wh: tuple[int, int], db: int, pin: int, despike: bool) -> None:
+            nonlocal last_written_key
+            key = (wh, db, pin, despike)
+            if last_written_key == key:
+                return
+            for old_png in tmp.glob("f*.png"):
+                old_png.unlink()
+            seq = make_seamless_loop(get_resized(wh), n_frames_4s, blend_k, db, static_pin=pin, despike=despike)
+            for idx, arr in enumerate(seq):
+                Image.fromarray(arr).save(tmp / f"f{idx:04d}.png", format="PNG", compress_level=1)
+            last_written_key = key
+
+        if gifski_exe:
+            log(f"    Using gifski CLI: {gifski_exe}")
+            gifski_specs: list[tuple[tuple[int, int], int, int, bool, int, int, int]] = [
+                ((1280, 720), 6, 12, False, 80, 65, 65),
+                ((1280, 720), 8, 14, True, 72, 55, 55),
+                ((1280, 720), 10, 16, True, 65, 45, 45),
+                ((1152, 648), 6, 12, False, 82, 68, 68),
+                ((1152, 648), 8, 14, True, 74, 58, 58),
+                ((1152, 648), 10, 16, True, 66, 48, 48),
+                ((1152, 648), 12, 18, True, 58, 40, 40),
+                ((1152, 648), 14, 22, True, 50, 32, 32),
+            ]
+            for wh, db, pin, despike, q, mq, lq in gifski_specs:
+                write_stabilized(wh, db, pin, despike)
+                sz, enc_mode = encode_gif_with_gifski(gifski_exe, tmp, fps, out_gif, wh[0], wh[1], q, mq, lq)
+                log(
+                    f"    gifski ({wh[0]}x{wh[1]}, 4.00s, {fps}fps, db={db}, pin={pin}, q={q}, mq={mq}, lq={lq}): "
+                    f"{sz / 1_000_000.0:.2f} MB"
+                )
+                if sz <= target_limit:
+                    chosen = {
+                        "width": wh[0],
+                        "height": wh[1],
+                        "duration_sec": 4.0,
+                        "fps": fps,
+                        "frames": n_frames_4s,
+                        "deadband": db,
+                        "static_pin": pin,
+                        "encoder": enc_mode,
+                        "bytes": sz,
+                    }
+                    break
+
+        if chosen is None:
+            ffmpeg_specs: list[tuple[tuple[int, int], int, int, bool, int, str]] = [
+                ((1152, 648), 12, 18, True, 192, "bayer:bayer_scale=3"),
+                ((1152, 648), 14, 22, True, 160, "bayer:bayer_scale=5"),
+                ((1152, 648), 16, 24, True, 192, "none"),
+                ((1152, 648), 18, 28, True, 160, "none"),
+                ((1152, 648), 22, 32, True, 128, "none"),
+            ]
+            for wh, db, pin, despike, max_colors, dither in ffmpeg_specs:
+                write_stabilized(wh, db, pin, despike)
+                sz, enc_mode = encode_gif_two_pass_from_dir(tmp, fps, out_gif, max_colors, dither)
+                log(
+                    f"    2-pass GIF ({wh[0]}x{wh[1]}, 4.00s, {fps}fps, db={db}, pin={pin}, colors={max_colors}, {dither}): "
+                    f"{sz / 1_000_000.0:.2f} MB"
+                )
+                if sz <= target_limit:
+                    chosen = {
+                        "width": wh[0],
+                        "height": wh[1],
+                        "duration_sec": 4.0,
+                        "fps": fps,
+                        "frames": n_frames_4s,
+                        "deadband": db,
+                        "static_pin": pin,
+                        "max_colors": max_colors,
+                        "dither": dither,
+                        "encoder": enc_mode,
+                        "bytes": sz,
+                    }
+                    break
 
     if chosen is None and out_gif.exists() and out_gif.stat().st_size <= GIF_MAX_BYTES:
-        w_out, h_out = specs[-1][0] if specs[-1][0] is not None else (960, 540)
         chosen = {
-            "width": w_out,
-            "height": h_out,
-            "duration_sec": specs[-1][2],
+            "width": 1152,
+            "height": 648,
+            "duration_sec": 4.0,
             "fps": fps,
-            "frames": specs[-1][1],
-            "deadband": specs[-1][3],
-            "max_colors": specs[-1][4],
-            "bayer_scale": specs[-1][5],
+            "frames": n_frames_4s,
+            "encoder": "fallback",
             "bytes": out_gif.stat().st_size,
         }
 
@@ -351,7 +468,7 @@ def generate_preview_gif(browser: Any, base_url: str, inspect_dir: Path | None) 
     return chosen
 
 
-def generate_stills_and_gallery(browser: Any, base_url: str, hero_out: Path | None = None) -> dict[str, Any]:
+def generate_stills_and_gallery(browser: Any, base_url: str) -> dict[str, Any]:
     results: dict[str, Any] = {}
 
     # 1. Controls UI (1920x1080 EN UI with H-key panel open at 4K render target)
@@ -360,18 +477,6 @@ def generate_stills_and_gallery(browser: Any, base_url: str, hero_out: Path | No
     page1080 = ctx1080.new_page()
     page1080.goto(f"{base_url}?lang=en", wait_until="load")
     page1080.wait_for_function(READINESS_JS, timeout=30000)
-
-    if hero_out is not None:
-        page1080.evaluate(
-            f"() => {{"
-            f"  window.livelyPropertyListener('resolutionPreset', '1080p');"
-            f"  window.livelyPropertyListener('colorPreset', 'Original Silver Palace');"
-            f"  window.__SILVER_PALACE_DEBUG__.setDeterministicTime({ANCHOR_T_SEC});"
-            f"}}"
-        )
-        hero_img = capture_png_image(page1080)
-        results["hero_banner"] = encode_png_under_limit(hero_img, hero_out)
-        log(f"    Saved hero banner to {hero_out} ({results['hero_banner']})")
 
     page1080.evaluate(
         f"() => {{"
@@ -481,12 +586,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=None,
         help="Optional external directory to save start/mid/end GIF frames for inspection.",
     )
-    parser.add_argument(
-        "--hero-out",
-        type=Path,
-        default=None,
-        help="Optional external output path for a clean 1080p social preview banner.",
-    )
     return parser.parse_args(argv)
 
 
@@ -512,7 +611,7 @@ def main(argv: list[str] | None = None) -> int:
             executable = str(CHROME_EXE) if CHROME_EXE.exists() else None
             browser = p.chromium.launch(headless=True, executable_path=executable, args=launch_args)
             report["preview_gif"] = generate_preview_gif(browser, base_url, args.inspect_dir)
-            stills = generate_stills_and_gallery(browser, base_url, args.hero_out)
+            stills = generate_stills_and_gallery(browser, base_url)
             report.update(stills)
             browser.close()
     finally:
